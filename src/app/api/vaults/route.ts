@@ -20,7 +20,9 @@ export async function POST(request: Request) {
         { status: error.status }
       );
     }
-    console.error("[TimeVault] Failed to create vault.");
+    const reason =
+      error instanceof Error ? `${error.name}: ${error.message}` : "Unknown error";
+    console.error(`[TimeVault] Failed to create vault (${reason}).`);
     return jsonNoStore(
       { error: "Unable to create vault right now." },
       { status: 500 }

@@ -68,18 +68,31 @@ export function getEncryptionKey(): Buffer {
     .digest();
 }
 
+export function getUpstashCredentials(): { url: string; token: string } | null {
+  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (upstashUrl && upstashToken) {
+    return { url: upstashUrl, token: upstashToken };
+  }
+
+  const kvUrl = process.env.KV_REST_API_URL?.trim();
+  const kvToken = process.env.KV_REST_API_TOKEN?.trim();
+  if (kvUrl && kvToken) {
+    return { url: kvUrl, token: kvToken };
+  }
+
+  return null;
+}
+
 export function hasUpstashConfig(): boolean {
-  return Boolean(
-    process.env.UPSTASH_REDIS_REST_URL?.trim() &&
-      process.env.UPSTASH_REDIS_REST_TOKEN?.trim()
-  );
+  return getUpstashCredentials() !== null;
 }
 
 export function warnLocalStorageInProduction(): void {
   if (isProduction() && !hasWarnedLocalStorage && process.env.VERCEL) {
     hasWarnedLocalStorage = true;
     console.warn(
-      "[TimeVault] UPSTASH_REDIS_REST_URL is not configured in production on Vercel. Falling back to ephemeral local JSON file storage, which will not persist across serverless invocations."
+      "[TimeVault] Redis REST env vars (UPSTASH_REDIS_REST_URL/TOKEN or KV_REST_API_URL/TOKEN) are not configured in production on Vercel. Falling back to ephemeral local JSON file storage, which will not persist across serverless invocations."
     );
   }
 }

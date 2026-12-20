@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis";
+import { getUpstashCredentials } from "../config";
 import type { VaultRecord } from "../types";
 import type { RateLimitEntry, StorageAdapter } from "./types";
 
@@ -10,7 +11,16 @@ export class RedisStorageAdapter implements StorageAdapter {
 
   private getClient(): Redis {
     if (!this.client) {
-      this.client = Redis.fromEnv();
+      const credentials = getUpstashCredentials();
+      if (!credentials) {
+        throw new Error(
+          "Upstash Redis REST credentials are not configured (expected UPSTASH_REDIS_REST_URL/TOKEN or KV_REST_API_URL/TOKEN)."
+        );
+      }
+      this.client = new Redis({
+        url: credentials.url,
+        token: credentials.token,
+      });
     }
     return this.client;
   }

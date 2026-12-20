@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { getUpstashCredentials, hasUpstashConfig } from "@/lib/config";
 import {
   decryptSecret,
   encryptSecret,
@@ -8,6 +9,38 @@ import {
   isValidVaultId,
   verifyPassword,
 } from "@/lib/crypto";
+
+describe("redis env var resolution", () => {
+  const originalEnv = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  it("supports both UPSTASH_REDIS_REST_* and KV_REST_API_* credentials", () => {
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.KV_REST_API_URL;
+    delete process.env.KV_REST_API_TOKEN;
+    expect(hasUpstashConfig()).toBe(false);
+    expect(getUpstashCredentials()).toBeNull();
+
+    process.env.KV_REST_API_URL = "https://kv.example.upstash.io";
+    process.env.KV_REST_API_TOKEN = "kv-token";
+    expect(hasUpstashConfig()).toBe(true);
+    expect(getUpstashCredentials()).toEqual({
+      url: "https://kv.example.upstash.io",
+      token: "kv-token",
+    });
+
+    process.env.UPSTASH_REDIS_REST_URL = "https://upstash.example.io";
+    process.env.UPSTASH_REDIS_REST_TOKEN = "upstash-token";
+    expect(getUpstashCredentials()).toEqual({
+      url: "https://upstash.example.io",
+      token: "upstash-token",
+    });
+  });
+});
 
 describe("crypto utilities", () => {
   it("generates unique, valid URL-safe vault IDs", () => {
